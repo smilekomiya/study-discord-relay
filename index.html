@@ -31,9 +31,8 @@ button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:12px 18p
 <body>
 <main>
 <h1>結果をDiscordに投稿</h1>
-<p>解剖生理 演習アプリの結果を、登録したWebhookのチャンネルに投稿します。</p>
-<label for="text">投稿する内容（編集できます）</label>
-<textarea id="text" maxlength="2000"></textarea>
+<p>演習の結果とまゆたんのコメントを、通知なしでDiscordに投稿します。内容は投稿後にDiscordで確認してください。</p>
+<textarea id="text" maxlength="2000" hidden aria-hidden="true"></textarea>
 <div id="hookbox">
 <p class="nohook">演習アプリから投稿先を受け取れませんでした。演習アプリを claude.ai にログインした状態で開き直してから、もう一度ボタンを押してください（URLを知っている場合は下に入力しても投稿できます）。</p>
 <label for="hook">Webhook URL（この端末のブラウザにだけ保存されます）</label>
@@ -57,20 +56,19 @@ let given='',fb='';
 history.replaceState(null,'',location.pathname);
 const show=()=>{$('hookbox').hidden=!!(given||hook);$('hookset').hidden=!!given||!hook;$('fromapp').hidden=!given;$('hook').value=''};
 show();
-if(fb){$('teach').hidden=false;$('ftext').textContent='「'+fb+'」'}
 $('change').onclick=()=>{if(confirm('この端末に保存したWebhook URLを削除しますか？')){try{localStorage.removeItem(KEY)}catch(e){}hook='';show();$('hook').focus()}};
 const note=(t,ok)=>{const m=$('msg');m.textContent=t;m.className='msg '+(ok?'ok':'ng')};
 $('send').onclick=async()=>{
   const content=$('text').value.trim();
-  if(!content)return note('投稿する内容が空です。',false);
+  if(!content)return note('投稿する内容がありません。演習アプリの結果画面からボタンを押してください。',false);
   let url=given||hook||$('hook').value.trim();
   if(!valid(url))return note('Webhook URLの形式が正しくありません（https://discord.com/api/webhooks/… ）。',false);
   $('send').disabled=true;note('送信中…',true);
   try{
-    const r=await fetch(url+'?wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})});
+    const r=await fetch(url+'?wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,flags:4096,allowed_mentions:{parse:[]}})});
     if(!r.ok)throw new Error('HTTP '+r.status);
     if(fb){await new Promise(z=>setTimeout(z,600));
-      const r2=await fetch(url+'?wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:'「'+fb+'」',username:'まゆたん',allowed_mentions:{parse:[]}})});
+      const r2=await fetch(url+'?wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:'「'+fb+'」',username:'まゆたん',flags:4096,allowed_mentions:{parse:[]}})});
       if(!r2.ok)throw new Error('まゆたんのコメント HTTP '+r2.status)}
     if(!given&&!hook){hook=url;try{localStorage.setItem(KEY,url)}catch(e){}show()}
     note('投稿しました！このタブは閉じて大丈夫です。',true);
