@@ -25,6 +25,7 @@ button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:12px 18p
 .msg.ng{display:block;background:light-dark(#fde8eb,#3a1018);color:light-dark(#b3122e,#ff8094)}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:16px;font-size:14px;color:var(--mute)}
 .teach{display:flex;gap:10px;align-items:flex-start;margin:12px 0;padding:10px 12px;border-radius:12px;background:rgba(88,101,242,.1)}.teach>span{font-size:28px;line-height:1}.teach p{margin:4px 0 0;font-weight:700}
+.nohook{font-size:14px;color:#b3122e;font-weight:700}
 </style>
 </head>
 <body>
@@ -34,11 +35,12 @@ button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:12px 18p
 <label for="text">投稿する内容（編集できます）</label>
 <textarea id="text" maxlength="2000"></textarea>
 <div id="hookbox">
+<p class="nohook">演習アプリから投稿先を受け取れませんでした。演習アプリを claude.ai にログインした状態で開き直してから、もう一度ボタンを押してください（URLを知っている場合は下に入力しても投稿できます）。</p>
 <label for="hook">Webhook URL（この端末のブラウザにだけ保存されます）</label>
 <input id="hook" type="url" inputmode="url" autocomplete="off" placeholder="https://discord.com/api/webhooks/…">
 </div>
 <div class="row" id="hookset" hidden><span>✓ Webhook登録済み（この端末）</span><button class="sub" id="change">変更・削除</button></div>
-<div class="teach" id="teach" hidden><span aria-hidden="true">👩‍🏫</span><div><b>先生</b>（結果のあとに投稿されます）<p id="ftext"></p></div></div>
+<div class="teach" id="teach" hidden><span aria-hidden="true">👩‍🏫</span><div><b>まゆたん</b>（結果のあとに投稿されます）<p id="ftext"></p></div></div>
 <div class="row" id="fromapp" hidden><span>✓ 演習アプリ（claude.ai）に保存したWebhookで投稿します</span></div>
 <button class="send" id="send">Discordに投稿する</button>
 <div class="msg" id="msg" role="status"></div>
@@ -68,8 +70,8 @@ $('send').onclick=async()=>{
     const r=await fetch(url+'?wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})});
     if(!r.ok)throw new Error('HTTP '+r.status);
     if(fb){await new Promise(z=>setTimeout(z,600));
-      const r2=await fetch(url+'?wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:'「'+fb+'」',username:'先生',allowed_mentions:{parse:[]}})});
-      if(!r2.ok)throw new Error('先生のコメント HTTP '+r2.status)}
+      const r2=await fetch(url+'?wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:'「'+fb+'」',username:'まゆたん',allowed_mentions:{parse:[]}})});
+      if(!r2.ok)throw new Error('まゆたんのコメント HTTP '+r2.status)}
     if(!given&&!hook){hook=url;try{localStorage.setItem(KEY,url)}catch(e){}show()}
     note('投稿しました！このタブは閉じて大丈夫です。',true);
   }catch(e){note('投稿できませんでした（'+e.message+'）。Webhook URLが削除・変更されていないか確認してください。',false);$('send').disabled=false}
