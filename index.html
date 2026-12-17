@@ -37,6 +37,7 @@ button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:12px 18p
 <input id="hook" type="url" inputmode="url" autocomplete="off" placeholder="https://discord.com/api/webhooks/…">
 </div>
 <div class="row" id="hookset" hidden><span>✓ Webhook登録済み（この端末）</span><button class="sub" id="change">変更・削除</button></div>
+<div class="row" id="fromapp" hidden><span>✓ 演習アプリ（claude.ai）に保存したWebhookで投稿します</span></div>
 <button class="send" id="send">Discordに投稿する</button>
 <div class="msg" id="msg" role="status"></div>
 </main>
@@ -45,22 +46,25 @@ button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:12px 18p
 const KEY='relay:webhook', $=id=>document.getElementById(id);
 const valid=u=>/^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(u);
 let hook='';try{hook=localStorage.getItem(KEY)||''}catch(e){}
-try{$('text').value=decodeURIComponent(location.hash.slice(1))}catch(e){$('text').value=''}
+let given='';
+{const h=location.hash.slice(1);
+ if(/^t=/.test(h)){const ps=new URLSearchParams(h);$('text').value=ps.get('t')||'';const w=ps.get('w')||'';if(valid(w))given=w}
+ else{try{$('text').value=decodeURIComponent(h)}catch(e){$('text').value=''}}}
 history.replaceState(null,'',location.pathname);
-const show=()=>{$('hookbox').hidden=!!hook;$('hookset').hidden=!hook;$('hook').value=''};
+const show=()=>{$('hookbox').hidden=!!(given||hook);$('hookset').hidden=!!given||!hook;$('fromapp').hidden=!given;$('hook').value=''};
 show();
 $('change').onclick=()=>{if(confirm('この端末に保存したWebhook URLを削除しますか？')){try{localStorage.removeItem(KEY)}catch(e){}hook='';show();$('hook').focus()}};
 const note=(t,ok)=>{const m=$('msg');m.textContent=t;m.className='msg '+(ok?'ok':'ng')};
 $('send').onclick=async()=>{
   const content=$('text').value.trim();
   if(!content)return note('投稿する内容が空です。',false);
-  let url=hook||$('hook').value.trim();
+  let url=given||hook||$('hook').value.trim();
   if(!valid(url))return note('Webhook URLの形式が正しくありません（https://discord.com/api/webhooks/… ）。',false);
   $('send').disabled=true;note('送信中…',true);
   try{
     const r=await fetch(url+'?wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})});
     if(!r.ok)throw new Error('HTTP '+r.status);
-    if(!hook){hook=url;try{localStorage.setItem(KEY,url)}catch(e){}show()}
+    if(!given&&!hook){hook=url;try{localStorage.setItem(KEY,url)}catch(e){}show()}
     note('投稿しました！このタブは閉じて大丈夫です。',true);
   }catch(e){note('投稿できませんでした（'+e.message+'）。Webhook URLが削除・変更されていないか確認してください。',false);$('send').disabled=false}
 };
